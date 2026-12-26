@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Od zera do kapitału — Praktyczny e-book o budowaniu majątku</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#0B0D10',
+                        card: '#12161C',
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#E5C76B',
+                            dark: '#A68723',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0B0D10;
+            color: #E2E8F0;
+        }
+
+        /* Płynna zmiana rozmiaru czcionki w czytniku */
+        #reader-content {
+            transition: font-size 0.2s ease;
+        }
+
+        /* Stylizacja paska przewijania */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0D10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #232A35;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D4AF37;
+        }
+
+        /* Style dla aktywnego linku w spisie treści */
+        .toc-link.active {
+            color: #D4AF37;
+            border-left-color: #D4AF37;
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.08) 0%, rgba(212, 175, 55, 0) 100%);
+        }
+
+        /* Style do druku / zapisu jako PDF */
+        @media print {
+            body {
+                background-color: #FFFFFF !important;
+                color: #111827 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-full-width {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .bg-card, .bg-obsidian {
+                background-color: #FFFFFF !important;
+                border-color: #E5E7EB !important;
+                box-shadow: none !important;
+            }
+            .text-gold, .text-gold-light {
+                color: #9A7B1C !important;
+            }
+            .text-gray-300, .text-gray-400, .text-white {
+                color: #1F2937 !important;
+            }
+            section {
+                page-break-inside: avoid;
+                margin-bottom: 2rem !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-gold/30 selection:text-gold-light">
+
+    <!-- Pasek postępu czytania na samej górze -->
+    <div class="fixed top-0 left-0 w-full h-1 bg-white/5 z-50 no-print">
+        <div id="reading-progress" class="h-full bg-gradient-to-r from-gold-dark via-gold to-gold-light w-0 transition-all duration-150"></div>
+    </div>
+
+    <!-- Górny pasek nawigacji (sticky) -->
+    <header class="fixed top-1 left-0 right-0 z-40 px-4 sm:px-6 lg:px-8 no-print">
+        <div class="max-w-7xl mx-auto bg-card/85 backdrop-blur-md border border-white/10 rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between shadow-2xl">
+            <div class="flex items-center gap-3">
+                <!-- Przycisk menu mobilnego (spis treści) -->
+                <button id="mobile-menu-btn" aria-label="Otwórz spis treści" class="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+                    </svg>
+                </button>
+                <a href="#hero" class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center text-obsidian font-serif font-bold text-lg shadow-lg shadow-gold/20">K</span>
+                    <span class="font-semibold text-white tracking-tight hidden sm:inline">Od zera do kapitału</span>
+                </a>
+            </div>
+
+            <!-- Narzędzia czytelnika: rozmiar czcionki + druk PDF -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center bg-obsidian/80 border border-white/10 rounded-xl p-1">
+                    <button id="font-decrease" title="Zmniejsz czcionkę" class="px-2.5 py-1 text-xs font-medium text-gray-300 hover:text-gold hover:bg-white/5 rounded-lg transition">A-</button>
+                    <span class="w-px h-4 bg-white/10 mx-0.5"></span>
+                    <button id="font-increase" title="Powiększ czcionkę" class="px-2.5 py-1 text-xs font-medium text-gray-300 hover:text-gold hover:bg-white/5 rounded-lg transition">A+</button>
+                </div>
+
+                <button onclick="window.print()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gold/10 hover:bg-gold/20 border border-gold/30 text-gold text-xs sm:text-sm font-medium transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span class="hidden sm:inline">Drukuj / Zapisz jako PDF</span>
+                    <span class="sm:hidden">PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobilny overlay + szuflada spisu treści -->
+    <div id="mobile-drawer-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden lg:hidden no-print">
+        <div class="w-72 max-w-[85vw] h-full bg-card border-r border-white/10 p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-8">
+                <span class="text-gold font-semibold tracking-wider text-xs uppercase">Spis treści</span>
+                <button id="close-mobile-menu" class="p-2 rounded-lg bg-white/5 text-gray-300 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <nav class="space-y-1 flex-1 overflow-y-auto" id="mobile-toc">
+                <!-- Linki generowane identycznie jak w desktopowym TOC -->
+            </nav>
+        </div>
+    </div>
+
+    <!-- Sekcja Hero -->
+    <section id="hero" class="relative pt-32 pb-20 lg:pt-40 lg:pb-28 px-4 sm:px-6 lg:px-8 border-b border-white/5 overflow-hidden">
+        <!-- Subtelne złote poświaty w tle -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gold/10 blur-[120px] rounded-full pointer-events-none no-print"></div>
+
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-card border border-gold/30 text-gold text-xs font-medium tracking-wider uppercase mb-6">
+                <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+                Praktyczny e-book finansowy
+            </div>
+
+            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
+                Od zera do kapitału
+            </h1>
+            <p class="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed mb-8">
+                Praktyczny e-book o budowaniu majątku <span class="text-gray-200">(bez bajek o szybkim bogactwie)</span>.
+            </p>
+
+            <!-- Metryki -->
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-sm text-gray-400 mb-10">
+                <span class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card border border-white/5">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    6 rozdziałów
+                </span>
+                <span class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card border border-white/5">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    ~5 min czytania
+                </span>
+                <span class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card border border-white/5">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Bez lania wody
+                </span>
+            </div>
+
+            <a href="#wstep" class="inline-flex items-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-gold-dark via-gold to-gold-light text-obsidian font-semibold text-base shadow-xl shadow-gold/20 hover:shadow-gold/30 hover:-translate-y-0.5 transition duration-200 no-print">
+                Zacznij czytać
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                </svg>
+            </a>
+        </div>
+    </section>
+
+    <!-- Główny układ: Lewy panel (Spis treści) + Prawa kolumna (Czytnik) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="flex flex-col lg:flex-row gap-10 lg:gap-14">
+
+            <!-- Lewy pasek nawigacji (Desktop) -->
+            <aside class="hidden lg:block w-72 shrink-0 no-print">
+                <div class="sticky top-28 bg-card border border-white/10 rounded-2xl p-5 shadow-xl">
+                    <p class="text-xs font-semibold uppercase tracking-widest text-gold mb-4 px-3">Spis treści</p>
+                    <nav id="desktop-toc" class="space-y-1">
+                        <a href="#wstep" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">Wstęp: Prawda na start</a>
+                        <a href="#rozdzial-1" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">1. Matematyka bogactwa</a>
+                        <a href="#rozdzial-2" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">2. Fundamenty (lata 0–3)</a>
+                        <a href="#rozdzial-3" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">3. Trzy realne ścieżki</a>
+                        <a href="#rozdzial-4" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">4. Psychologia i pułapki</a>
+                        <a href="#rozdzial-5" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">5. Plan na 90 dni</a>
+                        <a href="#rozdzial-6" class="toc-link block px-3 py-2.5 text-sm text-gray-400 hover:text-white border-l-2 border-transparent rounded-r-lg transition">6. Gotowy e-book (PDF/EPUB)</a>
+                    </nav>
+                </div>
+            </aside>
+
+            <!-- Główna kolumna do czytania -->
+            <main id="reader-content" class="flex-1 max-w-3xl mx-auto lg:mx-0 text-base leading-relaxed space-y-16 print-full-width">
+
+                <!-- Wstęp (Call-out box) -->
+                <section id="wstep" class="scroll-mt-28">
+                    <div class="relative bg-card border border-gold/30 rounded-2xl p-6 sm:p-8 shadow-2xl overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-gold-light via-gold to-gold-dark"></div>
+                        <div class="flex items-start gap-4">
+                            <div class="hidden sm:flex w-10 h-10 rounded-xl bg-gold/10 text-gold items-center justify-center shrink-0 mt-1">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-widest text-gold mb-2">Wstęp</p>
+                                <p class="text-gray-200 leading-relaxed font-medium">
+                                    Najważniejsza prawda na start: nikt nie dorabia się willi i aut sportowych w miesiąc na jednym sekrecie. Prawdziwi milionerzy robią to przez <span class="text-gold-light">rozwiązywanie kosztownych problemów na dużą skalę</span>, budowanie aktywów (firm, udziałów, nieruchomości, praw autorskich) i kontrolowanie ryzyka — albo przez wejście na absolutny szczyt w zawodzie o gigantycznych zarobkach.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rozdział 1 -->
+                <section id="rozdzial-1" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 1</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Matematyka bogactwa, której nie widać na TikToku</h2>
+                    </div>
+
+                    <p class="text-gray-300">
+                        Na Instagramie i TikToku luksus wygląda jak produkt. W rzeczywistości jest <strong class="text-white">kosztem utrzymania</strong>:
+                    </p>
+
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3.5 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-2 h-2 rounded-full bg-gold mt-2.5 shrink-0"></span>
+                            <p class="text-gray-300"><strong class="text-white">Auto sportowe</strong> to nie tylko cena zakupu — to ubezpieczenie, serwis, opony, utrata wartości i często leasing.</p>
+                        </li>
+                        <li class="flex items-start gap-3.5 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-2 h-2 rounded-full bg-gold mt-2.5 shrink-0"></span>
+                            <p class="text-gray-300"><strong class="text-white">Willa</strong> to podatki, media, ogrzewanie, remonty i obsługa.</p>
+                        </li>
+                        <li class="flex items-start gap-3.5 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-2 h-2 rounded-full bg-gold mt-2.5 shrink-0"></span>
+                            <p class="text-gray-300"><strong class="text-white">Milioner</strong> kupuje takie rzeczy dopiero wtedy, gdy przepływ z aktywów (albo stabilna, wysoka marża firmy) pokrywa je bez stresu — albo gdy traktuje je jako marketing/narzędzie wizerunkowe.</p>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Rozdział 2 -->
+                <section id="rozdzial-2" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 2</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Fundamenty (lata 0–3): Kapitał, umiejętności i reputacja</h2>
+                    </div>
+
+                    <p class="text-gray-300">
+                        Zanim zaczniesz inwestować duże kwoty, musisz mieć <strong class="text-white">nadwyżkę</strong> i <strong class="text-white">dźwignię</strong>.
+                    </p>
+
+                    <div class="grid gap-4">
+                        <div class="bg-card border border-white/5 rounded-2xl p-6 hover:border-gold/20 transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="w-7 h-7 rounded-lg bg-gold/15 text-gold text-sm font-bold flex items-center justify-center">1</span>
+                                <h3 class="text-white font-semibold">Dźwignia kodu i mediów (najtańszy start)</h3>
+                            </div>
+                            <p class="text-gray-400">Naucz się rzeczy, które skalują się bez Twojej obecności przy każdej sztuce — tworzenia produktów cyfrowych, automatyzacji, analityki, montażu, sprzedaży B2B lub budowy społeczności.</p>
+                        </div>
+
+                        <div class="bg-card border border-white/5 rounded-2xl p-6 hover:border-gold/20 transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="w-7 h-7 rounded-lg bg-gold/15 text-gold text-sm font-bold flex items-center justify-center">2</span>
+                                <h3 class="text-white font-semibold">Flipping jako poligon (nie cel ostateczny)</h3>
+                            </div>
+                            <p class="text-gray-400">Kupowanie taniej, diagnozowanie stanu, robienie dobrych zdjęć, uczciwy opis i sprzedaż drożej uczy wyceny, negocjacji i obsługi klienta. Traktuj to jako szkołę rynku, a nie sufit.</p>
+                        </div>
+
+                        <div class="bg-card border border-white/5 rounded-2xl p-6 hover:border-gold/20 transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="w-7 h-7 rounded-lg bg-gold/15 text-gold text-sm font-bold flex items-center justify-center">3</span>
+                                <h3 class="text-white font-semibold">Zero długów konsumpcyjnych</h3>
+                            </div>
+                            <p class="text-gray-400">Dług ma sens tylko wtedy, gdy finansuje aktywo z wyższym zwrotem niż koszt pieniądza.</p>
+                        </div>
+
+                        <div class="bg-card border border-white/5 rounded-2xl p-6 hover:border-gold/20 transition">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="w-7 h-7 rounded-lg bg-gold/15 text-gold text-sm font-bold flex items-center justify-center">4</span>
+                                <h3 class="text-white font-semibold">Konto i porządek formalny</h3>
+                            </div>
+                            <p class="text-gray-400">W Polsce przy większych obrotach i regularnej sprzedaży liczy się legalność (progi, ewidencja, podatki, zgody rodziców/opiekunów przy osobach niepełnoletnich).</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rozdział 3 (3 estetyczne karty) -->
+                <section id="rozdzial-3" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 3</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Trzy realne ścieżki do dużych pieniędzy</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <!-- Ścieżka A -->
+                        <div class="bg-card border border-gold/25 rounded-2xl p-6 flex flex-col shadow-lg">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gold mb-2">Ścieżka A</span>
+                            <h3 class="text-lg font-bold text-white mb-1">Własna firma / produkt</h3>
+                            <p class="text-xs text-gray-400 mb-4 pb-4 border-b border-white/5">Najwyższy sufit, najwyższe ryzyko</p>
+                            <ul class="space-y-3 text-sm text-gray-300 flex-1">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Wybierasz niszę, w której klienci już wydają pieniądze (B2B, e-commerce, software, usługi specjalistyczne).</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Budujesz powtarzalność (subskrypcje, stałe kontrakty, marka własna).</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Zamiast konkurować ceną, konkurujesz jakością, szybkością albo dystrybucją.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Ścieżka B -->
+                        <div class="bg-card border border-white/10 rounded-2xl p-6 flex flex-col shadow-lg hover:border-gold/25 transition">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gold mb-2">Ścieżka B</span>
+                            <h3 class="text-lg font-bold text-white mb-1">Wysokomarżowa kariera + udziały</h3>
+                            <p class="text-xs text-gray-400 mb-4 pb-4 border-b border-white/5">ESOP / partnerstwo</p>
+                            <ul class="space-y-3 text-sm text-gray-300 flex-1">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Wejście do branż z ogromnym kapitałem (finanse, technologia, medycyna, energetyka, doradztwo).</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Największe skoki majątkowe daje nie sama pensja, tylko udziały w zysku lub wyjściu firmy.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Ścieżka C -->
+                        <div class="bg-card border border-white/10 rounded-2xl p-6 flex flex-col shadow-lg hover:border-gold/25 transition">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gold mb-2">Ścieżka C</span>
+                            <h3 class="text-lg font-bold text-white mb-1">Kapitał i aktywa</h3>
+                            <p class="text-xs text-gray-400 mb-4 pb-4 border-b border-white/5">Akcje, obligacje, nieruchomości, biznesy</p>
+                            <ul class="space-y-3 text-sm text-gray-300 flex-1">
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Kapitał pracuje, gdy Ty śpisz — ale bez dużego kapitału na wejściu procent składany działa powoli.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <span class="text-gold mt-0.5">•</span>
+                                    <span>Najpierw budujesz „studnię” (dochód aktywny), potem „rurociąg” (inwestycje).</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rozdział 4 -->
+                <section id="rozdzial-4" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 4</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Psychologia i pułapki, które zerują konta</h2>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="bg-card border-l-4 border-red-500/70 rounded-r-2xl p-5">
+                            <h3 class="text-white font-semibold mb-1">Pułapka „szybkich strzałów”</h3>
+                            <p class="text-gray-400">Sygnały, „pewniaki”, nieuregulowane schematy i obietnice 10x w tydzień najczęściej kończą się utratą kapitału.</p>
+                        </div>
+                        <div class="bg-card border-l-4 border-amber-500/70 rounded-r-2xl p-5">
+                            <h3 class="text-white font-semibold mb-1">Pułapka statusu</h3>
+                            <p class="text-gray-400">Kupowanie drogich rzeczy na pokaz wysysa gotówkę, której potrzebujesz na rozwój firmy lub rezerwę.</p>
+                        </div>
+                        <div class="bg-card border-l-4 border-gold/70 rounded-r-2xl p-5">
+                            <h3 class="text-white font-semibold mb-1">Pułapka jednego źródła</h3>
+                            <p class="text-gray-400">Jeden ban konta, zmiana algorytmu albo utrata klienta potrafi wyłączyć 100% przychodu.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rozdział 5 (Responsywna tabela) -->
+                <section id="rozdzial-5" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 5</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Plan działania na 90 dni (wersja robocza)</h2>
+                    </div>
+
+                    <div class="overflow-x-auto bg-card border border-white/10 rounded-2xl shadow-xl">
+                        <table class="w-full text-left border-collapse min-w-[540px]">
+                            <thead>
+                                <tr class="border-b border-white/10 bg-white/[0.02]">
+                                    <th class="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-gold">Okres</th>
+                                    <th class="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-gold">Faza</th>
+                                    <th class="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-gold">Konkretne działanie</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/5 text-sm">
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-4 px-6 font-semibold text-white whitespace-nowrap">Dni 1–30</td>
+                                    <td class="py-4 px-6 text-gold-light whitespace-nowrap">Audyt i nisza</td>
+                                    <td class="py-4 px-6 text-gray-300">Wybierz 1 umiejętność sprzedażową lub produktową; przeanalizuj 20 ofert konkurencji.</td>
+                                </tr>
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-4 px-6 font-semibold text-white whitespace-nowrap">Dni 31–60</td>
+                                    <td class="py-4 px-6 text-gold-light whitespace-nowrap">Pierwszy rynek</td>
+                                    <td class="py-4 px-6 text-gray-300">Zrób MVP / ofertę, zbierz prawdziwy feedback, dopracuj konwersję i logistykę.</td>
+                                </tr>
+                                <tr class="hover:bg-white/[0.02] transition">
+                                    <td class="py-4 px-6 font-semibold text-white whitespace-nowrap">Dni 61–90</td>
+                                    <td class="py-4 px-6 text-gold-light whitespace-nowrap">Powtarzalność</td>
+                                    <td class="py-4 px-6 text-gray-300">Zautomatyzuj powtarzalne kroki, odkładaj stały % zysku na rezerwę i reinwestycję.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Rozdział 6 -->
+                <section id="rozdzial-6" class="scroll-mt-28 space-y-6">
+                    <div class="border-b border-white/10 pb-4">
+                        <span class="text-gold text-xs font-semibold uppercase tracking-widest">Rozdział 6</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Jak zamienić ten szkic w gotowy e-book (do sprzedaży lub portfolio)</h2>
+                    </div>
+
+                    <p class="text-gray-300">
+                        Jeśli chcesz wydać to jako prawdziwy plik (np. PDF/EPUB), dodaj:
+                    </p>
+
+                    <div class="grid gap-4">
+                        <div class="flex items-start gap-4 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-8 h-8 rounded-xl bg-gold/10 text-gold font-bold text-sm flex items-center justify-center shrink-0">1</span>
+                            <div>
+                                <h3 class="text-white font-semibold">Case studies</h3>
+                                <p class="text-gray-400">Konkretne liczby: koszt, przychód, marża, czas zwrotu — bez ściemy.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-8 h-8 rounded-xl bg-gold/10 text-gold font-bold text-sm flex items-center justify-center shrink-0">2</span>
+                            <div>
+                                <h3 class="text-white font-semibold">Kalkulatory / arkusze</h3>
+                                <p class="text-gray-400">Np. koszt posiadania auta vs. inwestycja w indeks.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4 bg-card border border-white/5 rounded-2xl p-5">
+                            <span class="w-8 h-8 rounded-xl bg-gold/10 text-gold font-bold text-sm flex items-center justify-center shrink-0">3</span>
+                            <div>
+                                <h3 class="text-white font-semibold">Checklisty</h3>
+                                <p class="text-gray-400">Bezpieczeństwo transakcji, podatki, umowy.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Czysta stopka -->
+    <footer class="border-t border-white/10 bg-card/50 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+            <p>© 2026 Od zera do kapitału. Wszelkie prawa zastrzeżone.</p>
+            <a href="#hero" class="text-gray-400 hover:text-gold transition no-print">Wróć na górę ↑</a>
+        </div>
+    </footer>
+
+    <!-- Logika JS: postęp czytania, podświetlanie TOC, menu mobilne, zmiana rozmiaru czcionki -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Pasek postępu czytania
+            const progressBar = document.getElementById('reading-progress');
+            window.addEventListener('scroll', () => {
+                const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
+                const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+                progressBar.style.width = `${scrolled}%`;
+            });
+
+            // 2. Klonowanie spisu treści do menu mobilnego
+            const desktopToc = document.getElementById('desktop-toc');
+            const mobileToc = document.getElementById('mobile-toc');
+            mobileToc.innerHTML = desktopToc.innerHTML;
+
+            // Obsługa otwierania/zamykania mobilnego menu
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const closeMobileBtn = document.getElementById('close-mobile-menu');
+            const mobileOverlay = document.getElementById('mobile-drawer-overlay');
+
+            const toggleMobileMenu = (show) => {
+                mobileOverlay.classList.toggle('hidden', !show);
+                document.body.style.overflow = show ? 'hidden' : '';
+            };
+
+            mobileMenuBtn.addEventListener('click', () => toggleMobileMenu(true));
+            closeMobileBtn.addEventListener('click', () => toggleMobileMenu(false));
+            mobileOverlay.addEventListener('click', (e) => {
+                if (e.target === mobileOverlay) toggleMobileMenu(false);
+            });
+            mobileToc.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => toggleMobileMenu(false));
+            });
+
+            // 3. Podświetlanie aktywnego rozdziału (IntersectionObserver)
+            const sections = document.querySelectorAll('main section[id]');
+            const tocLinks = document.querySelectorAll('.toc-link');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '-20% 0px -65% 0px',
+                threshold: 0
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.getAttribute('id');
+                        tocLinks.forEach(link => {
+                            const isActive = link.getAttribute('href') === `#${id}`;
+                            link.classList.toggle('active', isActive);
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => observer.observe(section));
+
+            // 4. Zmiana rozmiaru czcionki (A- / A+)
+            const readerContent = document.getElementById('reader-content');
+            const btnDecrease = document.getElementById('font-decrease');
+            const btnIncrease = document.getElementById('font-increase');
+            let currentFontSize = 16; // px
+
+            const updateFontSize = () => {
+                readerContent.style.fontSize = `${currentFontSize}px`;
+            };
+
+            btnDecrease.addEventListener('click', () => {
+                if (currentFontSize > 13) {
+                    currentFontSize -= 1.5;
+                    updateFontSize();
+                }
+            });
+
+            btnIncrease.addEventListener('click', () => {
+                if (currentFontSize < 22) {
+                    currentFontSize += 1.5;
+                    updateFontSize();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
